@@ -1,8 +1,8 @@
+// ignore_for_file: prefer_final_fields
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:whatsapp_pjt/cadastro.dart';
-import 'package:whatsapp_pjt/home.dart';
-import 'package:whatsapp_pjt/model/usuario.dart';
 
 class Login extends StatefulWidget {
   const Login({super.key});
@@ -13,6 +13,7 @@ class Login extends StatefulWidget {
 
 class _LoginState extends State<Login> {
 
+  // ignore: duplicate_ignore
   TextEditingController _controllerEmail = TextEditingController();
   TextEditingController _controllerSenha = TextEditingController();
   String _mensagemErro = "";
@@ -29,9 +30,7 @@ class _LoginState extends State<Login> {
           _mensagemErro = "";
         });
 
-        Usuario usuario = Usuario("", email, senha);
-
-        _logarUsuario(usuario);
+        _logarUsuario(email, senha);
 
       } else {
         setState(() {
@@ -46,21 +45,17 @@ class _LoginState extends State<Login> {
     }
 }
 
-_logarUsuario(Usuario usuario) {
+// ignore: strict_top_level_inference
+_logarUsuario(String email, String senha) {
 
   FirebaseAuth auth = FirebaseAuth.instance;
 
   auth.signInWithEmailAndPassword(
-    email: usuario.email.trim(),
-    password: usuario.senha,
+    email: email.trim(),
+    password: senha,
   ).then((firebaseUser) {
 
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => Home(),
-      ),
-    );
+    Navigator.pushReplacementNamed(context, "/home");
 
   }).catchError((error) {
 
@@ -81,13 +76,7 @@ void _verificarUsuarioLogado() {
 
   if (usuarioLogado != null && mounted) {
     debugPrint("Abrindo Home...");
-
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => Home(),
-      ),
-    );
+    Navigator.pushReplacementNamed(context, "/home");
   }
 }
 

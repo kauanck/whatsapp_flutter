@@ -14,8 +14,14 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
 
   late TabController _tabController;
 
+  List<String> itensMenu = [
+    "Configurações", "Deslogar"
+  ];
+
+  // ignore: unused_field
   String _emailUsuario = "";
 
+  // ignore: strict_top_level_inference
   _recuperarDadosUsuario() async {
     FirebaseAuth auth = FirebaseAuth.instance;
     User? usuarioLogado = auth.currentUser;
@@ -42,6 +48,34 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
       _tabController.dispose();
       super.dispose();
     }   
+
+    // ignore: strict_top_level_inference
+    _deslogarUsuario() async {
+
+      FirebaseAuth auth = FirebaseAuth.instance;
+      await auth.signOut();
+
+          Navigator.pushReplacementNamed(context, "/login");
+
+    }
+
+    // ignore: strict_top_level_inference
+    _escolhaMenuItem(String itemEscolhido) {
+
+      switch(itemEscolhido) {
+        case "Configurações":
+            Navigator.pushNamed(context, "/configuracoes");
+          break;
+        case "Deslogar":
+          _deslogarUsuario();
+          break;
+        
+      }
+
+      //print("Item escolhido:" + itemEscolhido);
+
+
+    }
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +108,19 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
             Tab(text: "Contatos"),
           ],
         ),
+        actions: [
+          PopupMenuButton<String>(
+            onSelected: _escolhaMenuItem,
+            itemBuilder: (context){
+              return itensMenu.map((String item){
+                return PopupMenuItem<String>(
+                  value: item,
+                  child: Text(item),
+                );
+              }).toList();
+            },
+          )
+        ],
       ),
       body: TabBarView(
         controller: _tabController,

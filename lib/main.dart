@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:whatsapp_pjt/login.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:whatsapp_pjt/route_generator.dart';
 import 'firebase_options.dart';
 
 void main() async {
@@ -25,6 +26,8 @@ void main() async {
             surfaceTintColor: Colors.transparent,
           ),
         ),
+        initialRoute: "/",
+        onGenerateRoute: RouteGenerator.generateRoute,
       debugShowCheckedModeBanner: false,
     ),
   );

@@ -1,17 +1,27 @@
-// ignore_for_file: unnecessary_getters_setters
+// ignore_for_file: unnecessary_this, prefer_initializing_formals, unnecessary_getters_setters
 
 class Usuario {
   String _nome;
   String _email;
   String _senha;
+  String _imagem;
 
-  Usuario(this._nome, this._email, this._senha);
+  Usuario({
+    String nome = "",
+    String email = "",
+    String senha = "",
+    String imagem = "",
+  })  : _nome = nome,
+        _email = email,
+        _senha = senha,
+        _imagem = imagem;
 
   Map<String, dynamic> toMap() {
     Map<String, dynamic> map = {
-      "nome" : this.nome,
-      "email" : this.email,
+      "nome": this.nome,
+      "email": this.email,
     };
+
     return map;
   }
 
@@ -23,4 +33,7 @@ class Usuario {
 
   String get senha => _senha;
   set senha(String senha) => _senha = senha;
+
+  String get imagem => _imagem;
+  set imagem(String imagem) => _imagem = imagem;
 }

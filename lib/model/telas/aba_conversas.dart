@@ -10,6 +10,7 @@ class AbaConversas extends StatefulWidget {
 
 class _AbaConversasState extends State<AbaConversas> {
 
+  // ignore: non_constant_identifier_names
   List<Conversa> ListaConversa = [
   Conversa(
     "Victor",

@@ -1,3 +1,5 @@
+// ignore_for_file: unnecessary_getters_setters, prefer_final_fields
+
 class Conversa {
   String _nome;
   String _mensagem;

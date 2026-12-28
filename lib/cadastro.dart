@@ -3,7 +3,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:whatsapp_pjt/home.dart';
 import 'package:whatsapp_pjt/model/usuario.dart';
 
 class Cadastro extends StatefulWidget {
@@ -36,7 +35,10 @@ void _validarCampos() {
           _mensagemErro = "";
         });
 
-        Usuario usuario = Usuario(nome, email, senha);
+        Usuario usuario = Usuario()
+          ..nome = nome
+          ..email = email
+          ..senha = senha;
 
         _cadastrarUsuario(usuario);
 
@@ -74,14 +76,10 @@ _cadastrarUsuario(Usuario usuario) {
       .doc(firebaseUser.user!.uid)
       .set(usuario.toMap());
 
-      Navigator.pushReplacement(
-        context, 
-        MaterialPageRoute(
-          builder: (context) => Home()
-          )
-        );
+          Navigator.pushNamedAndRemoveUntil(context, "/home", (_)=>false);
 
     }).catchError((error) {
+      // ignore: avoid_print
       print("erro app: ${error.toString()}");
       setState(() {
         _mensagemErro = "Erro ao cadastrar usuário, verifique os campos";
@@ -89,6 +87,35 @@ _cadastrarUsuario(Usuario usuario) {
     }
   );
 }
+
+// ignore: unused_element
+Future<void> _recuperarDadosUsuario() async {
+
+  FirebaseAuth auth = FirebaseAuth.instance;
+  User? usuarioLogado = auth.currentUser;
+
+  if (usuarioLogado != null) {
+
+    FirebaseFirestore db = FirebaseFirestore.instance;
+
+    DocumentSnapshot snapshot = await db
+        .collection("usuarios")
+        .doc(usuarioLogado.uid)
+        .get();
+
+    if (snapshot.exists) {
+
+      Map<String, dynamic> dados =
+          snapshot.data() as Map<String, dynamic>;
+
+      setState(() {
+        _controllerNome.text = dados["nome"];
+      });
+
+    }
+  }
+}
+
 
   @override
   Widget build(BuildContext context) {

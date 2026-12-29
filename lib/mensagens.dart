@@ -102,6 +102,17 @@ class _MensagensState extends State<Mensagens> {
                     List<DocumentSnapshot> mensagens = querySnapshot.docs.toList();
                     DocumentSnapshot item = mensagens[index];
 
+                    Timestamp? data = item["data"] as Timestamp?;
+                      String horario = "";
+
+                      if (data != null) {
+                        DateTime dataMensagem = data.toDate();
+
+                        horario =
+                            "${dataMensagem.hour.toString().padLeft(2, '0')}:"
+                            "${dataMensagem.minute.toString().padLeft(2, '0')}";
+                      }
+
                     double larguraContainer = MediaQuery.of(context).size.width * 0.8;
 
 
@@ -112,26 +123,67 @@ class _MensagensState extends State<Mensagens> {
                       cor = Colors.white;
                     }
 
-                    return Align(
-                      alignment: alinhamento,
-                      child: Padding(
-                        padding: EdgeInsetsGeometry.all(5),
-                        child: Container(
-                          width: larguraContainer,
-                          padding: EdgeInsetsGeometry.all(12),
-                          decoration: BoxDecoration(
-                            color: cor,
-                            borderRadius: BorderRadius.all(Radius.circular(8))
+                      return Align(
+                        alignment: alinhamento,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
                           ),
-                          child: Text(
-                            item["mensagem"],
-                            style: TextStyle(
-                              fontSize: 18,
+                          child: Container(
+                            constraints: BoxConstraints(
+                              maxWidth: MediaQuery.of(context).size.width * 0.8,
+                            ),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: cor,
+                              borderRadius: BorderRadius.only(
+                                topLeft: Radius.circular(16),
+                                topRight: Radius.circular(16),
+                                bottomLeft: Radius.circular(
+                                  alinhamento == Alignment.centerLeft ? 4 : 16,
+                                ),
+                                bottomRight: Radius.circular(
+                                  alinhamento == Alignment.centerRight ? 4 : 16,
+                                ),
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.08),
+                                  blurRadius: 3,
+                                  offset: Offset(0, 1),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    item["mensagem"],
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      color: Color(0xff222222),
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(height: 4),
+                                Text(
+                                  horario,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.black54,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                        ),
-                    );
+                      );
                   },
                 ),
               );
@@ -186,8 +238,17 @@ class _MensagensState extends State<Mensagens> {
         title: Row(
           children: [
             CircleAvatar(
-            radius: 20,
-            backgroundColor: Color(0xFFD8F3E8),
+              radius: 20,
+              backgroundColor: Color(0xFFD8F3E8),
+              backgroundImage: widget.contato.imagem.isNotEmpty
+                  ? NetworkImage(widget.contato.imagem)
+                  : null,
+              child: widget.contato.imagem.isEmpty
+                  ? Icon(
+                      Icons.person,
+                      color: Color(0xff075E54),
+                    )
+                  : null,
             ),
             Padding(
               padding: EdgeInsetsGeometry.only(left: 6),

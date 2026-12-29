@@ -3,11 +3,10 @@
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:path/path.dart' as path;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 class Configuracoes extends StatefulWidget {
   const Configuracoes({super.key});
@@ -18,76 +17,15 @@ class Configuracoes extends StatefulWidget {
 
 class _ConfiguracoesState extends State<Configuracoes> {
 
-  Future<void> _recuperarImagemSalva() async {
-  final preferencias = await SharedPreferences.getInstance();
-
-  final String? caminhoImagem = preferencias.getString("caminhoImagem");
-
-  if (caminhoImagem != null) {
-    setState(() {
-      _imagem = File(caminhoImagem);
-    });
-  }  
+  @override
+  void initState() {
+    super.initState();
+    _recuperarDadosUsuario();
   }
 
-    @override
-    void initState() {
-      super.initState();
-
-      _recuperarImagemSalva();
-      _recuperarDadosUsuario();
-    }
-
-  Future<void> _salvarImagemLocal(File imagem) async {
-  // 1. Recupera a pasta de documentos do aplicativo
-  final diretorio = await getApplicationDocumentsDirectory();
-
-  // 2. Define o nome do arquivo
-  final caminhoImagem = path.join(diretorio.path, "foto_perfil.jpg");
-
-  // 3. Copia a imagem para a pasta do aplicativo
-  final imagemSalva = await imagem.copy(caminhoImagem);
-
-  // 4. Guarda o caminho da imagem
-  final preferencias = await SharedPreferences.getInstance();
-
-  await preferencias.setString("caminhoImagem", imagemSalva.path);
-  }
-
-  final TextEditingController _controllerNome = TextEditingController();
-
-  File? _imagem;
-
-  Future<void> _salvarDadosUsuario() async {
-    final preferencias = await SharedPreferences.getInstance();
-    await preferencias.setString("nome", _controllerNome.text.trim());
-  }
-
-  Future<void> _recuperarImagem(String origemImagem) async {
-    final ImagePicker picker = ImagePicker();
-    final XFile? imagemSelecionada;
-
-    switch (origemImagem) {
-      case "camera":
-        imagemSelecionada = await picker.pickImage(source: ImageSource.camera);
-        break;
-      case "galeria":
-        imagemSelecionada = await picker.pickImage(source: ImageSource.gallery);
-        break;
-      default:
-        imagemSelecionada = null;
-    }
-
-    if (imagemSelecionada != null) {
-      final File imagemTemporaria = File(imagemSelecionada.path);
-
-      await _salvarImagemLocal(imagemTemporaria);
-
-      setState(() {
-        _imagem = imagemTemporaria;
-      });
-    }
-  }   
+  final TextEditingController _controllerNome = TextEditingController();   
+  String? _urlImagem;
+  bool _enviandoImagem = false;
 
   Future<void> _atualizarNomeFirestore() async {
   final nome = _controllerNome.text.trim();
@@ -116,6 +54,101 @@ class _ConfiguracoesState extends State<Configuracoes> {
   }
 }
 
+
+Future<void> _enviarImagemCloudinary(File imagem) async {
+  setState(() {
+    _enviandoImagem = true;
+  });
+
+  try {
+    final url = Uri.parse(
+      "https://api.cloudinary.com/v1_1/nbzibb6t/image/upload",
+    );
+
+    final requisicao = http.MultipartRequest("POST", url);
+
+    requisicao.fields["upload_preset"] = "whatsapp_perfil";
+
+    requisicao.files.add(
+      await http.MultipartFile.fromPath("file", imagem.path),
+    );
+
+    final resposta = await requisicao.send();
+
+    final respostaBody = await resposta.stream.bytesToString();
+
+    if (resposta.statusCode == 200) {
+      final dados = jsonDecode(respostaBody);
+
+      final String imagemUrl = dados["secure_url"];
+
+      User? usuarioLogado = FirebaseAuth.instance.currentUser;
+
+      if (usuarioLogado != null) {
+        await FirebaseFirestore.instance
+            .collection("usuarios")
+            .doc(usuarioLogado.uid)
+            .update({
+              "imagem": imagemUrl,
+            });
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _urlImagem = imagemUrl;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Foto atualizada com sucesso!")),
+      );
+    } else {
+      throw Exception("Erro no upload: ${resposta.statusCode}");
+    }
+  } catch (erro) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("Erro ao enviar imagem: $erro")),
+    );
+  } finally {
+    if (mounted) {
+      setState(() {
+        _enviandoImagem = false;
+      });
+    }
+  }
+}
+
+Future<void> _recuperarImagem(String origemImagem) async {
+  final ImagePicker picker = ImagePicker();
+
+  final XFile? imagemSelecionada;
+
+  switch (origemImagem) {
+    case "camera":
+      imagemSelecionada = await picker.pickImage(
+        source: ImageSource.camera,
+      );
+      break;
+
+    case "galeria":
+      imagemSelecionada = await picker.pickImage(
+        source: ImageSource.gallery,
+      );
+      break;
+
+    default:
+      imagemSelecionada = null;
+  }
+
+  if (imagemSelecionada != null) {
+    final File imagem = File(imagemSelecionada.path);
+
+    await _enviarImagemCloudinary(imagem);
+  }
+}
+
   @override
   void dispose() {
     _controllerNome.dispose();
@@ -140,8 +173,10 @@ class _ConfiguracoesState extends State<Configuracoes> {
           snapshot.data() as Map<String, dynamic>;
 
       setState(() {
-        _controllerNome.text = dados["nome"];
+        _controllerNome.text = dados["nome"] ?? "";
+        _urlImagem = dados["imagem"];
       });
+      print("URL DA FOTO NO FIRESTORE: $_urlImagem");
     }
   }
 }
@@ -175,14 +210,18 @@ class _ConfiguracoesState extends State<Configuracoes> {
             CircleAvatar(
               radius: 75,
               backgroundColor: Colors.grey.shade200,
-              backgroundImage: _imagem != null
-                  ? FileImage(_imagem!)
+              backgroundImage: _urlImagem != null && _urlImagem!.isNotEmpty
+                  ? NetworkImage(_urlImagem!)
                   : NetworkImage("https://i.pravatar.cc/150?img=12"),
-
-              onBackgroundImageError: (exception, stackTrace) {
-                print("Erro ao carregar imagem: $exception");
-              },
             ),
+            if (_enviandoImagem) ...[
+              SizedBox(height: 12),
+              CircularProgressIndicator(
+                color: Color(0xff075E54),
+              ),
+              SizedBox(height: 8),
+              Text("Enviando foto..."),
+            ],
 
             SizedBox(height: 20),
 
@@ -201,9 +240,11 @@ class _ConfiguracoesState extends State<Configuracoes> {
               children: [
 
                 OutlinedButton.icon(
-                  onPressed: () {
-                    _recuperarImagem("camera");
-                  },
+                  onPressed: _enviandoImagem
+                    ? null
+                    : () {
+                        _recuperarImagem("camera");
+                      },
                   icon: Icon(Icons.camera_alt_outlined),
                   label: Text("Câmera"),
                   style: OutlinedButton.styleFrom(
@@ -218,9 +259,11 @@ class _ConfiguracoesState extends State<Configuracoes> {
                 SizedBox(width: 12),
 
                 OutlinedButton.icon(
-                  onPressed: () {
-                    _recuperarImagem("galeria");
-                  },
+                  onPressed: _enviandoImagem
+                    ? null
+                    : () {
+                        _recuperarImagem("galeria");
+                      },
                   icon: Icon(Icons.photo_library_outlined),
                   label: Text("Galeria"),
                   style: OutlinedButton.styleFrom(

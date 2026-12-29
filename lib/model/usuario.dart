@@ -1,17 +1,21 @@
 // ignore_for_file: unnecessary_this, prefer_initializing_formals, unnecessary_getters_setters
 
 class Usuario {
+
+  String _idUsuario;
   String _nome;
   String _email;
   String _senha;
   String _imagem;
 
   Usuario({
+    String idUsuario = "",
     String nome = "",
     String email = "",
     String senha = "",
     String imagem = "",
-  })  : _nome = nome,
+  })  : _idUsuario = idUsuario,
+        _nome = nome,
         _email = email,
         _senha = senha,
         _imagem = imagem;
@@ -24,6 +28,9 @@ class Usuario {
 
     return map;
   }
+
+  String get idUsuario => _idUsuario;
+  set idUsuario(String idUsuario) => _idUsuario = idUsuario;
 
   String get nome => _nome;
   set nome(String nome) => _nome = nome;

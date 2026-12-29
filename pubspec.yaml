@@ -78,7 +78,7 @@ flutter:
     - imagens/perfil3.jpg
     - imagens/perfil4.jpg
     - imagens/perfil5.jpg
-
+    - imagens/bg.png
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
 

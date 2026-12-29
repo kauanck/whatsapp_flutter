@@ -31,10 +31,25 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
     });
   }
 
+  void _verificarUsuarioLogado() {
+  FirebaseAuth auth = FirebaseAuth.instance;
+
+  User? usuarioLogado = auth.currentUser;
+
+  debugPrint("Verificando usuário...");
+  debugPrint("Usuário: ${usuarioLogado?.email}");
+
+  if (usuarioLogado == null && mounted) {
+    debugPrint("Abrindo Home...");
+    Navigator.pushReplacementNamed(context, "/login");
+  }
+  }
+
   @override
   void initState() {
     super.initState();
 
+    _verificarUsuarioLogado();
     _recuperarDadosUsuario();
 
     _tabController = TabController(
@@ -80,39 +95,55 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Color(0xFFF7F8FA),
+
       appBar: AppBar(
+        backgroundColor: Color(0xFF075E54),
+        foregroundColor: Colors.white,
+        centerTitle: true,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+
         title: Text(
           "WhatsApp",
           style: TextStyle(
             fontWeight: FontWeight.bold,
+            fontSize: 23,
           ),
         ),
+
         bottom: TabBar(
           controller: _tabController,
-          indicatorWeight: 4,
+          indicatorWeight: 3,
           indicatorColor: Colors.white,
+          indicatorSize: TabBarIndicatorSize.label,
+
           labelColor: Colors.white,
-          unselectedLabelColor: Colors.white,
+          unselectedLabelColor: Colors.white70,
+
           labelPadding: EdgeInsets.symmetric(vertical: 12),
+
           labelStyle: TextStyle(
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
           ),
+
           unselectedLabelStyle: TextStyle(
-            fontSize: 18,
-            color: Colors.white,
+            fontSize: 17,
+            fontWeight: FontWeight.normal,
           ),
+
           tabs: [
             Tab(text: "Conversas"),
             Tab(text: "Contatos"),
           ],
         ),
+
         actions: [
           PopupMenuButton<String>(
             onSelected: _escolhaMenuItem,
-            itemBuilder: (context){
-              return itensMenu.map((String item){
+            itemBuilder: (context) {
+              return itensMenu.map((String item) {
                 return PopupMenuItem<String>(
                   value: item,
                   child: Text(item),
@@ -122,6 +153,7 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
           )
         ],
       ),
+
       body: TabBarView(
         controller: _tabController,
         children: [
@@ -131,4 +163,4 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
       ),
     );
   }
-}
+}  

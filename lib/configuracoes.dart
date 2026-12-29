@@ -1,4 +1,4 @@
-// ignore_for_file: unused_element
+// ignore_for_file: avoid_print, unused_element
 
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
@@ -111,7 +111,7 @@ class _ConfiguracoesState extends State<Configuracoes> {
 
     await usuarioLogado.updateDisplayName(nome);
 
-    // ignore: avoid_print
+    // ignore: duplicate_ignore
     print("Nome atualizado com sucesso!");
   }
 }
@@ -149,98 +149,176 @@ class _ConfiguracoesState extends State<Configuracoes> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Color(0xFFF7F8FA),
+
       appBar: AppBar(
-        title: Text("Configurções"),
+        title: Text(
+          "Configurações",
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        backgroundColor: Color(0xFF075E54),
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: true,
       ),
-      body: Container(
-        padding: EdgeInsets.all(32),
-          child: Center(
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  CircleAvatar(
-                    radius: 100,
-                    backgroundColor: Colors.grey,
-                    backgroundImage: _imagem != null
-                      ? FileImage(_imagem!)
-                      : NetworkImage("https://i.pravatar.cc/150?img=12"),
-                    onBackgroundImageError: (exception, stackTrace) {
-                      // ignore: avoid_print
-                      print("Erro ao carregar imagem: $exception");
-                    },
-                  ),
-                  Padding(
-                    padding: EdgeInsetsGeometry.only(top: 12)
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      OutlinedButton(
-                        child: Text("Câmera", style: TextStyle(color: Colors.black),),
-                        onPressed: () {
-                          _recuperarImagem("camera");
-                        },
-                      ),
-                      Padding(
-                        padding: EdgeInsetsGeometry.all(16)
-                      ),
-                      OutlinedButton(
-                        child: Text("Galeria", style: TextStyle(color: Colors.black),),
-                        onPressed: () {
-                          _recuperarImagem("galeria");
-                        },
-                      ),
-                    ],
-                  ),
-                  Padding(
-                  padding: EdgeInsetsGeometry.only(bottom: 0, top: 15),
-                  child: TextField(
-                    controller: _controllerNome,
-                    autofocus: true,
-                    keyboardType: TextInputType.text,
-                    style: TextStyle(fontSize: 20),
-                    // onChanged: (texto){
-                    //   _atualizarNomeFirestore(texto);
-                    // },
-                    decoration: InputDecoration(
-                      contentPadding: EdgeInsets.fromLTRB(32, 16, 32, 16),
-                      filled: true,
-                      fillColor: Colors.white,
-                      hintText: "Nome",
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: Color(0xff075E54), width: 2),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: Color(0xff075E54), width: 2),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: Color(0xff075E54), width: 2),
-                      ),
+
+      body: SingleChildScrollView(
+        padding: EdgeInsets.all(24),
+
+        child: Column(
+          children: [
+
+            SizedBox(height: 25),
+
+            CircleAvatar(
+              radius: 75,
+              backgroundColor: Colors.grey.shade200,
+              backgroundImage: _imagem != null
+                  ? FileImage(_imagem!)
+                  : NetworkImage("https://i.pravatar.cc/150?img=12"),
+
+              onBackgroundImageError: (exception, stackTrace) {
+                print("Erro ao carregar imagem: $exception");
+              },
+            ),
+
+            SizedBox(height: 20),
+
+            Text(
+              "Sua foto de perfil",
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            SizedBox(height: 16),
+
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+
+                OutlinedButton.icon(
+                  onPressed: () {
+                    _recuperarImagem("camera");
+                  },
+                  icon: Icon(Icons.camera_alt_outlined),
+                  label: Text("Câmera"),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Color(0xFF075E54),
+                    side: BorderSide(color: Color(0xFF075E54)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                 ),
-                Padding(
-                  padding: EdgeInsetsGeometry.only(top: 16, bottom: 10),
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.lightGreen,
-                      foregroundColor: Colors.white,
-                      elevation: 9,
-                      padding: EdgeInsets.fromLTRB(32, 16, 32, 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadiusGeometry.circular(32)),
+
+                SizedBox(width: 12),
+
+                OutlinedButton.icon(
+                  onPressed: () {
+                    _recuperarImagem("galeria");
+                  },
+                  icon: Icon(Icons.photo_library_outlined),
+                  label: Text("Galeria"),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Color(0xFF075E54),
+                    side: BorderSide(color: Color(0xFF075E54)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    onPressed: () {
-                      _atualizarNomeFirestore();
-                    },
-                    child: Text("Salvar"),
                   ),
                 ),
               ],
             ),
-          ),
+
+            SizedBox(height: 40),
+
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                "Informações pessoais",
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+
+            SizedBox(height: 14),
+
+            TextField(
+              controller: _controllerNome,
+              keyboardType: TextInputType.text,
+              style: TextStyle(fontSize: 16),
+
+              decoration: InputDecoration(
+                labelText: "Nome",
+                hintText: "Digite seu nome",
+                prefixIcon: Icon(
+                  Icons.person_outline,
+                  color: Color(0xFF075E54),
+                ),
+                filled: true,
+                fillColor: Colors.white,
+
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: Colors.grey.shade300,
+                  ),
+                ),
+
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: Color(0xFF075E54),
+                    width: 1.5,
+                  ),
+                ),
+              ),
+            ),
+
+            SizedBox(height: 25),
+
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  _atualizarNomeFirestore();
+                },
+
+                icon: Icon(Icons.save_outlined),
+                label: Text(
+                  "Salvar alterações",
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Color(0xFF075E54),
+                  foregroundColor: Colors.white,
+                  elevation: 2,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+
+            SizedBox(height: 20),
+          ],
         ),
       ),
     );

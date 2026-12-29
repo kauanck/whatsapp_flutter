@@ -28,6 +28,7 @@ class _AbaContatosState extends State<AbaContatos> {
       if (dados["email"] == _emailUsuarioLogado) continue;
 
       Usuario usuario = Usuario();
+      usuario.idUsuario = item.id;
       usuario.nome = dados["nome"]?.toString() ?? "";
       usuario.email = dados["email"]?.toString() ?? "";
 
@@ -78,31 +79,90 @@ class _AbaContatosState extends State<AbaContatos> {
 
             final usuarios = snapshot.data ?? <Usuario>[];
 
-            return ListView.builder(
-              itemCount: usuarios.length,
-              itemBuilder: (_, index) {
-                Usuario usuario = usuarios[index];
+            if (usuarios.isEmpty) {
+  return Center(
+    child: Text(
+      "Nenhum contato encontrado",
+      style: TextStyle(
+        color: Colors.grey.shade600,
+        fontSize: 15,
+      ),
+    ),
+  );
+}
 
-                return ListTile(
-                  onTap: () {
-                    Navigator.pushNamed(
-                      context, 
-                      "/mensagens",
-                      arguments: usuario
-                    );
-                  },
-                  contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  leading: CircleAvatar(
-                    radius: 30,
-                    backgroundColor: Colors.grey,
-                    child: Text(
-                      usuario.nome.isNotEmpty ? usuario.nome[0].toUpperCase() : "?",
-                    ),
-                  ),
-                  title: Text(usuario.nome),
-                );
-              },
+    return ListView.separated(
+      padding: EdgeInsets.symmetric(vertical: 6),
+
+      itemCount: usuarios.length,
+
+      separatorBuilder: (context, index) {
+        return Divider(
+          height: 1,
+          thickness: 0.6,
+          indent: 82,
+          endIndent: 16,
+          color: Colors.grey.shade300,
+        );
+      },
+
+      itemBuilder: (context, index) {
+        Usuario usuario = usuarios[index];
+
+        return ListTile(
+          onTap: () {
+            Navigator.pushNamed(
+              context,
+              "/mensagens",
+              arguments: usuario,
             );
+          },
+
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 5,
+          ),
+
+          leading: CircleAvatar(
+            radius: 26,
+            backgroundColor: Color(0xFFD8F3E8),
+            child: Text(
+              usuario.nome.isNotEmpty
+                  ? usuario.nome[0].toUpperCase()
+                  : "?",
+              style: TextStyle(
+                color: Color(0xFF075E54),
+                fontSize: 19,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+
+          title: Text(
+            usuario.nome,
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF222222),
+            ),
+          ),
+
+          // subtitle: Text(
+          //   usuario.email,
+          //   style: TextStyle(
+          //     fontSize: 14,
+          //     color: Colors.grey.shade600,
+          //   ),
+          // ),
+
+          trailing: Icon(
+            Icons.arrow_forward_ios,
+            size: 16,
+            color: Colors.grey.shade400,
+          ),
+        );
+      },
+    );
         }
       },
     );

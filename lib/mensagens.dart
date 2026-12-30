@@ -21,19 +21,6 @@ class _MensagensState extends State<Mensagens> {
   String _idUsuarioLogado = "";
   String _idUsuarioDestinatario = "";
 
-  List<String> listaMensagens = [
-    "Eai bro, tudo na paz?",
-    "Sussi meu mano e tu?",
-    "Na paz tb",
-    "Oq anda fazendo de bom?",
-    "A to na mesma! Na correria de sempre, e vc?",
-    "To indo, pro Japão mês quem, bora?",
-    "Bora!!",
-    "Vi uns eventos top por la",
-    "Po era meu sonho ir pro Japão, ver os carros de la",
-    "O meu tb, vi um evento de carros daora pra gente ir",
-    "Insano!! Ja to ansioso"
-  ];
 
   @override
     void initState() {
@@ -94,143 +81,135 @@ class _MensagensState extends State<Mensagens> {
 
             } else {
               
-              return Expanded(
-                child: ListView.builder(
-                  itemCount: querySnapshot.docs.length,
-                  itemBuilder: (context, index) {
+            return Expanded(
+              child: ListView.builder(
+                itemCount: querySnapshot.docs.length,
+                itemBuilder: (context, index) {
 
-                    List<DocumentSnapshot> mensagens = querySnapshot.docs.toList();
-                    DocumentSnapshot item = mensagens[index];
+                  List<DocumentSnapshot> mensagens = querySnapshot.docs.toList();
+                  DocumentSnapshot item = mensagens[index];
 
-                    Timestamp? data = item["data"] as Timestamp?;
-                      String horario = "";
+                  Timestamp? data = item["data"] as Timestamp?;
+                    String horario = "";
 
-                      if (data != null) {
-                        DateTime dataMensagem = data.toDate();
+                    if (data != null) {
+                      DateTime dataMensagem = data.toDate();
 
-                        horario =
-                            "${dataMensagem.hour.toString().padLeft(2, '0')}:"
-                            "${dataMensagem.minute.toString().padLeft(2, '0')}";
-                      }
-
-                    double larguraContainer = MediaQuery.of(context).size.width * 0.8;
-
-
-                    Alignment alinhamento = Alignment.centerRight;
-                    Color cor = Color(0xffd2ffa5);
-                    if(_idUsuarioLogado != item["idUsuario"]){
-                      alinhamento = Alignment.centerLeft;
-                      cor = Colors.white;
+                      horario =
+                          "${dataMensagem.hour.toString().padLeft(2, '0')}:"
+                          "${dataMensagem.minute.toString().padLeft(2, '0')}";
                     }
 
-                      return Align(
-                        alignment: alinhamento,
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
+                  // double larguraContainer = MediaQuery.of(context).size.width * 0.8;
+
+
+                  Alignment alinhamento = Alignment.centerRight;
+                  Color cor = Color(0xffd2ffa5);
+                  if(_idUsuarioLogado != item["idUsuario"]){
+                    alinhamento = Alignment.centerLeft;
+                    cor = Colors.white;
+                  }
+
+                  return Align(
+                    alignment: alinhamento,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: Container(
+                        constraints: BoxConstraints(
+                          maxWidth: MediaQuery.of(context).size.width * 0.8,
+                        ),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: cor,
+                          borderRadius: BorderRadius.only(
+                            topLeft: Radius.circular(16),
+                            topRight: Radius.circular(16),
+                            bottomLeft: Radius.circular(
+                              alinhamento == Alignment.centerLeft ? 4 : 16,
+                            ),
+                            bottomRight: Radius.circular(
+                              alinhamento == Alignment.centerRight ? 4 : 16,
+                            ),
                           ),
-                          child: Container(
-                            constraints: BoxConstraints(
-                              maxWidth: MediaQuery.of(context).size.width * 0.8,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.08),
+                              blurRadius: 3,
+                              offset: Offset(0, 1),
                             ),
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: cor,
-                              borderRadius: BorderRadius.only(
-                                topLeft: Radius.circular(16),
-                                topRight: Radius.circular(16),
-                                bottomLeft: Radius.circular(
-                                  alinhamento == Alignment.centerLeft ? 4 : 16,
-                                ),
-                                bottomRight: Radius.circular(
-                                  alinhamento == Alignment.centerRight ? 4 : 16,
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            if (item["tipo"] == "texto")
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  item["mensagem"] ?? "",
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    color: Color(0xff222222),
+                                  ),
                                 ),
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.08),
-                                  blurRadius: 3,
-                                  offset: Offset(0, 1),
-                                ),
-                              ],
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    item["mensagem"],
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      color: Color(0xff222222),
-                                    ),
+                            if (item["tipo"] == "imagem")
+                              GestureDetector(
+                                onTap: () {
+                                  showDialog(
+                                    context: context,
+                                    builder: (context) {
+                                      return Dialog(
+                                        backgroundColor: Colors.transparent,
+                                        insetPadding: EdgeInsets.all(10),
+                                        child: GestureDetector(
+                                          onTap: () => Navigator.pop(context),
+                                          child: InteractiveViewer(
+                                            child: Image.network(
+                                              item["imagem"],
+                                              fit: BoxFit.contain,
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  );
+                                },
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Image.network(
+                                    item["imagem"],
+                                    width: 220,
+                                    fit: BoxFit.cover,
                                   ),
                                 ),
-                                SizedBox(height: 4),
-                                Text(
-                                  horario,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.black54,
-                                  ),
-                                ),
-                              ],
+                              ),
+                            SizedBox(height: 4),
+                            Text(
+                              horario,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.black54,
+                              ),
                             ),
-                          ),
+                          ],
                         ),
-                      );
-                  },
-                ),
-              );
-            }
-            break;
+                      ),
+                    ),
+                  );
+                },
+              ),
+            );
+          }
+        break;
         }
       },
-    );
-
-    // ignore: unused_local_variable
-    var listView = Expanded(
-      child: ListView.builder(
-        itemCount: listaMensagens.length,
-        itemBuilder: (context, index) {
-
-          double larguraContainer = MediaQuery.of(context).size.width * 0.8;
-
-
-          Alignment alinhamento = Alignment.centerRight;
-          Color cor = Color(0xffd2ffa5);
-          if(index % 2 == 0){
-            alinhamento = Alignment.centerLeft;
-            cor = Colors.white;
-          }
-
-          return Align(
-            alignment: alinhamento,
-            child: Padding(
-              padding: EdgeInsetsGeometry.all(5),
-              child: Container(
-                width: larguraContainer,
-                padding: EdgeInsetsGeometry.all(12),
-                decoration: BoxDecoration(
-                  color: cor,
-                  borderRadius: BorderRadius.all(Radius.circular(8))
-                ),
-                child: Text(
-                  listaMensagens[index],
-                  style: TextStyle(
-                    fontSize: 18,
-                  ),
-                ),
-              ),
-              ),
-          );
-        },
-      ),
     );
 
     return Scaffold(
@@ -268,12 +247,12 @@ class _MensagensState extends State<Mensagens> {
         child: SafeArea(
           child: Container(
             padding: EdgeInsets.all(8),
-            child: Column(
-            children: [
-              stream,
-              CaixaMensagem(contato: widget.contato),
-            ],
-          ),
+              child: Column(
+              children: [
+                stream,
+                CaixaMensagem(contato: widget.contato),
+              ],
+            ),
           )
         ),
       )

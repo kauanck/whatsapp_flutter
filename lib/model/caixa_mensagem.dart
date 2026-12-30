@@ -1,5 +1,8 @@
-// ignore_for_file: strict_top_level_inference
-
+// ignore_for_file: avoid_print, strict_top_level_inference
+import 'dart:io';
+import 'dart:convert';
+import 'package:image_picker/image_picker.dart';
+import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:whatsapp_pjt/model/mensagem.dart';
@@ -23,7 +26,7 @@ class _CaixaMensagemState extends State<CaixaMensagem> {
   TextEditingController _controllerMensagem = TextEditingController();
 
 
-  _enviarMensagem(){
+  Future<void>_enviarMensagem() async {
 
     String textoMensagem = _controllerMensagem.text;
     if(textoMensagem.isNotEmpty){
@@ -34,9 +37,28 @@ class _CaixaMensagemState extends State<CaixaMensagem> {
       mensagem.urlImagem = "";
       mensagem.tipo = "texto";
 
-      _salvarMensagem(_idUsuarioLogado, _idUsuarioDestinatario, mensagem);
+      await _salvarMensagem(
+        _idUsuarioLogado, 
+        _idUsuarioDestinatario, mensagem
+        );
 
-      _salvarMensagem(_idUsuarioDestinatario, _idUsuarioLogado, mensagem);
+      await _salvarMensagem(
+        _idUsuarioDestinatario, 
+        _idUsuarioLogado, 
+        mensagem
+        );
+
+      await _atualizarConversa(
+        _idUsuarioLogado,
+        _idUsuarioDestinatario,
+        mensagem,
+      );
+
+      await _atualizarConversa(
+        _idUsuarioDestinatario,
+        _idUsuarioLogado,
+        mensagem
+      );
     }
 }
 
@@ -54,8 +76,143 @@ class _CaixaMensagemState extends State<CaixaMensagem> {
     _controllerMensagem.clear();
   }
 
-_enviarFoto(){
+Future<void> _atualizarConversa(
+  String idUsuario,
+  String idContato,
+  Mensagem mensagem,
+) async {
+  FirebaseFirestore db = FirebaseFirestore.instance;
 
+  await db
+  .collection("conversas")
+  .doc(idUsuario)
+  .collection("contatos")
+  .doc(idContato)
+  .set({
+    "idContato": idContato,
+    "ultimaMensagem": mensagem.tipo == "imagem"
+      ? "📷 Imagem"
+      : mensagem.textoMensagem,
+    "tipo": mensagem.tipo,
+    "data": FieldValue.serverTimestamp(),
+  });
+}
+
+Future<void> _enviarFoto() async {
+  showModalBottomSheet(
+    context: context,
+    builder: (context) {
+      return SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: Icon(
+                Icons.photo_library,
+                color: Color(0xff075E54),
+              ),
+              title: Text("Escolher da galeria"),
+              onTap: () {
+                Navigator.pop(context);
+                _selecionarImagem(ImageSource.gallery);
+                },
+              ),
+              ListTile(
+                leading: Icon(
+                  Icons.camera_alt,
+                  color: Color(0xff075E54),
+                ),
+                title: Text("Tirar uma foto"),
+                onTap: () {
+                  Navigator.pop(context);
+                  _selecionarImagem(ImageSource.camera);
+              },
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+Future<void> _selecionarImagem(ImageSource origem) async {
+  try {
+    final ImagePicker picker = ImagePicker();
+
+    final XFile? imagemSelecionada = await picker.pickImage(
+      source: origem,
+    );
+
+    if ( imagemSelecionada != null) {
+      File imagem = File(imagemSelecionada.path);
+
+      await _enviarImagemCloudnary(imagem);
+    }
+  } catch (erro) {
+    print("Erro ao selecionar imagem: $erro");
+  }
+}
+
+Future<void> _enviarImagemCloudnary(File imagem) async {
+  try {
+    final url = Uri.parse(
+      "https://api.cloudinary.com/v1_1/nbzibb6t/image/upload",
+    );
+
+    final requisicao = http.MultipartRequest("POST", url);
+
+    requisicao.fields["upload_preset"] = "whatsapp_perfil";
+
+    requisicao.files.add(
+      await http.MultipartFile.fromPath("file", imagem.path),
+    );
+
+    final resposta = await requisicao.send();
+
+    final respostaBody = await resposta.stream.bytesToString();
+
+    if (resposta.statusCode == 200) {
+      final dados = jsonDecode(respostaBody);
+
+      String imagemUrl = dados["secure_url"];
+
+      Mensagem mensagem = Mensagem();
+
+      mensagem.idUsuario = _idUsuarioLogado;
+      mensagem.textoMensagem = "";
+      mensagem.urlImagem = imagemUrl;
+      mensagem.tipo = "imagem";
+
+      await _salvarMensagem(
+        _idUsuarioLogado,
+        _idUsuarioDestinatario,
+        mensagem,
+      );
+
+      await _salvarMensagem(
+        _idUsuarioDestinatario,
+        _idUsuarioLogado,
+        mensagem,
+      );
+
+      await _atualizarConversa(
+        _idUsuarioLogado,
+        _idUsuarioDestinatario,
+        mensagem,
+      );
+
+      await _atualizarConversa(
+        _idUsuarioDestinatario,
+        _idUsuarioLogado,
+        mensagem,
+      );
+
+      print("Imagem enviada com sucesso!");
+    } else {
+      print("Erro no Cloudnary: $respostaBody");
+    }
+  } catch (erro) {
+    print("Erro no upload: $erro");
+  }
 }
 
 Future<void> _recuperarDadosUsuario() async {
@@ -75,55 +232,87 @@ Future<void> _recuperarDadosUsuario() async {
   }
 
 
+  
   @override
-  Widget build(BuildContext context) {
-    return Container(
-    padding: EdgeInsets.all(8),
-    child: Row(
-      children: [
-        Expanded(
-          child: Padding(
-            padding: EdgeInsetsGeometry.only(right: 8),
-            child: TextField(
-                    controller: _controllerMensagem,
-                    autofocus: true,
-                    keyboardType: TextInputType.text,
-                    style: TextStyle(fontSize: 20),
-                    decoration: InputDecoration(
-                      contentPadding: EdgeInsets.fromLTRB(32, 8, 32, 8),
-                      filled: true,
-                      fillColor: Colors.white,
-                      hintText: "Digite uma mensagem...",
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(32),
-                        borderSide: BorderSide(color: Color(0xff075E54), width: 2),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(32),
-                        borderSide: BorderSide(color: Color(0xff075E54), width: 2),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(32),
-                        borderSide: BorderSide(color: Color(0xff075E54), width: 2),
-                      ),
-                      prefixIcon: IconButton(
-                        onPressed: _enviarFoto,
-                        icon: Icon(Icons.camera_alt),
-                      )
+    Widget build(BuildContext context) {
+      return Container(
+        padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _controllerMensagem,
+                autofocus: true,
+                keyboardType: TextInputType.multiline,
+                minLines: 1,
+                maxLines: 5,
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.black87,
+                ),
+                decoration: InputDecoration(
+                  hintText: "Digite uma mensagem...",
+                  hintStyle: TextStyle(
+                    color: Colors.grey.shade600,
+                    fontSize: 15,
+                  ),
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  prefixIcon: Icon(
+                    Icons.emoji_emotions_outlined,
+                    color: Colors.grey.shade600,
+                  ),
+                  suffixIcon: IconButton(
+                    onPressed: _enviarFoto,
+                    icon: Icon(
+                      Icons.attach_file,
+                      color: Colors.grey.shade600,
                     ),
                   ),
-          )
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(28),
+                    borderSide: BorderSide.none,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(28),
+                    borderSide: BorderSide.none,
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(28),
+                    borderSide: BorderSide(
+                      color: Color(0xff075E54),
+                      width: 1,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            SizedBox(width: 8),
+
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: Color(0xff075E54),
+                shape: BoxShape.circle,
+              ),
+              child: IconButton(
+                onPressed: _enviarMensagem,
+                icon: Icon(
+                  Icons.send_rounded,
+                  color: Colors.white,
+                  size: 22,
+                ),
+              ),
+            ),
+          ],
         ),
-        ElevatedButton(
-          // ignore: sort_child_properties_last
-          child: Icon(Icons.send, color: Colors.white,),
-          onPressed: _enviarMensagem,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Color(0xff075E54),
-          ),
-        )
-      ],
-    ),
-  );
+      );
+    }
   }
-}

@@ -209,10 +209,17 @@ Future<void> _recuperarImagem(String origemImagem) async {
 
             CircleAvatar(
               radius: 75,
-              backgroundColor: Colors.grey.shade200,
               backgroundImage: _urlImagem != null && _urlImagem!.isNotEmpty
-                  ? NetworkImage(_urlImagem!)
-                  : NetworkImage("https://i.pravatar.cc/150?img=12"),
+              ? NetworkImage(_urlImagem!)
+              : null,
+
+              child: _urlImagem == null || _urlImagem!.isEmpty
+              ? Icon(
+                  Icons.person,
+                  size: 75,
+                  color: Color(0xff075E54),
+                )
+              : null,
             ),
             if (_enviandoImagem) ...[
               SizedBox(height: 12),

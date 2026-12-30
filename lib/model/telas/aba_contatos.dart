@@ -12,12 +12,14 @@ class AbaContatos extends StatefulWidget {
 
 class _AbaContatosState extends State<AbaContatos> {
 
-  // ignore: unused_field
-  String _idUsuarioLogado = "";
-  String _emailUsuarioLogado = "";
-
   Future<List<Usuario>> _recuperarContatos() async {
     FirebaseFirestore db = FirebaseFirestore.instance;
+
+    User? usuarioLogado = FirebaseAuth.instance.currentUser;
+
+    if (usuarioLogado == null) return [];
+
+    String idLogado = usuarioLogado.uid;
 
     QuerySnapshot querySnapshot = await db.collection("usuarios").get();
 
@@ -25,32 +27,26 @@ class _AbaContatosState extends State<AbaContatos> {
 
     for (DocumentSnapshot item in querySnapshot.docs) {
       Map<String, dynamic> dados = item.data() as Map<String, dynamic>;
-      if (dados["email"] == _emailUsuarioLogado) continue;
+
+      // Ignora o próprio usuário
+      if (item.id == idLogado) continue;
+
+      // Ignora documentos incompletos ou de teste
+      String email = dados["email"]?.toString() ?? "";
+      String nome = dados["nome"]?.toString() ?? "";
+
+      if (email.isEmpty || nome.isEmpty) continue;
 
       Usuario usuario = Usuario();
       usuario.idUsuario = item.id;
-      usuario.nome = dados["nome"]?.toString() ?? "";
-      usuario.email = dados["email"]?.toString() ?? "";
+      usuario.nome = nome;
+      usuario.email = email;
+      usuario.imagem = dados["imagem"]?.toString() ?? "";
 
       listaUsuarios.add(usuario);
     }
 
     return listaUsuarios;
-  }
-
-  Future<void> _recuperarDadosUsuario() async {
-    FirebaseAuth auth = FirebaseAuth.instance;
-
-    User? usuarioLogado = auth.currentUser;
-
-    _idUsuarioLogado = usuarioLogado?.uid ?? "";
-    _emailUsuarioLogado = usuarioLogado?.email ?? "";
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _recuperarDadosUsuario();
   }
 
   @override
@@ -126,16 +122,23 @@ class _AbaContatosState extends State<AbaContatos> {
           leading: CircleAvatar(
             radius: 26,
             backgroundColor: Color(0xFFD8F3E8),
-            child: Text(
-              usuario.nome.isNotEmpty
-                  ? usuario.nome[0].toUpperCase()
-                  : "?",
-              style: TextStyle(
-                color: Color(0xFF075E54),
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+
+            backgroundImage: usuario.imagem.isNotEmpty
+                ? NetworkImage(usuario.imagem)
+                : null,
+
+            child: usuario.imagem.isEmpty
+                ? Text(
+                    usuario.nome.isNotEmpty
+                        ? usuario.nome[0].toUpperCase()
+                        : "?",
+                    style: TextStyle(
+                      color: Color(0xFF075E54),
+                      fontSize: 19,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  )
+                : null,
           ),
 
           title: Text(
